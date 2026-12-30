@@ -8,6 +8,7 @@ import { Court } from "../art/Court";
 import { Mover } from "../art/Person";
 import { HOURS } from "../../shared/meet";
 import { Ground } from "../art/Ground";
+import { InstallButton } from "./Install";
 import { Icon, LookEditor, Pick, Sheet, type P } from "./parts";
 
 export function Me({ go, toast }: P) {
@@ -20,6 +21,7 @@ export function Me({ go, toast }: P) {
     <button className="card tap row" onClick={() => go({ to: "plans" })}><span className="art"><Icon n="swap" /></span><span className="grow"><b>My Plan B</b><br /><small className="mut">A tiny option for bad days</small></span><Icon n="right" /></button>
     <button className="card tap row" onClick={() => go({ to: "eat" })}><span className="art"><Icon n="bowl" /></span><span className="grow"><b>Food tips</b><br /><small className="mut">Tap your thali, get one easy tip</small></span><Icon n="right" /></button>
     <button className="card tap row" onClick={() => go({ to: "moves" })}><span className="art"><Icon n="me" /></span><span className="grow"><b>Learn 12 simple moves</b><br /><small className="mut">Each one has an easier version</small></span><Icon n="right" /></button>
+    <InstallButton card />
     <h2 className="sec">My progress</h2>
     <section className="card"><h2>How fast you come back</h2>{b.length >= 4 ? <><div className="backs" role="img" aria-label={`Days missed in each break: ${b.join(", ")}`}>{b.slice(-10).map((x, i) => <span key={i}><b>{x}</b><i style={{ height: 8 + (x / Math.max(...b)) * 64 }} /></span>)}</div><p><b>{now < old ? `From ${r1(old)} days to ${r1(now)}.` : `About ${r1(now)} days.`}</b> <span className="mut">{quick} of your {b.length} breaks ended within 2 days.</span></p></> : <p className="mut sm">{b.length ? `You've come back ${b.length} time${b.length > 1 ? "s" : ""}. After 4, I'll show if you're getting faster.` : "Everyone misses days. What changes your fitness is how soon you return, so that's what I measure."}</p>}</section>
     <section className="card"><h2>Last 4 weeks</h2><div className="days">{Array.from({ length: 28 }, (_, i) => addDays(today, i - 27)).map((d) => <span key={d} className={s.days[d]?.how ?? ""}>{+d.slice(8)}</span>)}</div><div className="legend"><span><i className="a" />Moved</span><span><i className="t" />Together</span><span><i className="b" />Plan B</span><span><i className="back" />Came back</span><span><i className="rest" />Rest</span></div></section>

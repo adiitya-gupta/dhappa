@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { canGoBack, startBack, visit } from "./core/back";
 import { act, joinToli, peek, useNet, watch, type Peek } from "./core/net";
 import { useStore } from "./core/store";
 import { ACTS, met } from "../shared/meet";
@@ -19,15 +20,15 @@ const TABS = [["today", "Today"], ["toli", "Friends"], ["play", "Games"], ["me",
 const inviteCode = () => { const c = location.hash.match(/#t=([A-Z2-9]{6})/)?.[1]; if (c) history.replaceState(null, "", location.pathname + location.search); return c ?? ""; };
 
 export function App() {
-  const name = useStore((s) => s.name), theme = useStore((s) => s.theme), look = useStore((s) => s.look), week = useStore((s) => s.week), likes = useStore((s) => s.likes), copy = useStore((s) => s.copy), error = useNet((s) => s.error), [code, setCode] = useState(inviteCode), [guest, setGuest] = useState<Peek | null>(null), [route, setRoute] = useState<Route>({ to: "today" }), [msg, setMsg] = useState(""), [ready, setReady] = useState(!!name), timer = useRef(0), box = useRef<HTMLDivElement>(null), home = useRef<Route>({ to: "today" });
+  const name = useStore((s) => s.name), theme = useStore((s) => s.theme), look = useStore((s) => s.look), week = useStore((s) => s.week), likes = useStore((s) => s.likes), copy = useStore((s) => s.copy), error = useNet((s) => s.error), [code, setCode] = useState(inviteCode), [guest, setGuest] = useState<Peek | null>(null), [route, setRoute] = useState<Route>({ to: "today" }), [msg, setMsg] = useState(""), [ready, setReady] = useState(!!name), timer = useRef(0), box = useRef<HTMLDivElement>(null);
   const toast = useCallback((t: string) => { setMsg(t); clearTimeout(timer.current); timer.current = window.setTimeout(() => setMsg(""), 3000); }, []);
   const go = useCallback((r: Route) => {
-    if (r.to === "back") r = home.current; if (TABS.some(([t]) => t === r.to)) home.current = r; else history.pushState(1, ""); // the phone's back button returns to the last tab
+    if (r.to === "back") { if (canGoBack()) return history.back(); r = { to: "today" }; }
     if (r.to === "win") { const s = useStore.getState(), gone = missed(s.days, s.joined, dayKey()); r = { ...r, result: { gone, how: s.moved(r.move.k, r.move.m, r.move.planB, r.move.withFriends) } }; } // counted here, once
-    setRoute(r); box.current?.scrollTo(0, 0); }, []);
+    visit(r); setRoute(r); box.current?.scrollTo(0, 0); }, []);
   useEffect(() => { document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") === "night" ? "night" : theme; }, [theme]);
-  useEffect(() => { const f = () => { setRoute(home.current); box.current?.scrollTo(0, 0); }; addEventListener("popstate", f); return () => removeEventListener("popstate", f); }, []);
-  useEffect(() => { if (!name) setReady(false); }, [name]);
+  useEffect(() => startBack((r) => { setRoute(r); box.current?.scrollTo(0, 0); }), []);
+  useEffect(() => { if (!name) { setReady(false); go({ to: "today" }); } }, [name, go]);
   useEffect(() => { watch(); const f = () => { const c = inviteCode(); if (c) setCode(c); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   useEffect(() => { if (code) peek(code).then(setGuest).catch((e: Error) => { toast(e.message); setCode(""); }); }, [code, toast]);
   useEffect(() => { // an invite link: join once we know who you are
@@ -43,9 +44,9 @@ export function App() {
     if (m.day === dayKey()) go({ to: "win", title: "You all showed up.", line: `${names.join(" and ")} came too. That's how "kal se pakka" ends.`, color: "var(--c-green)", move: { k: A.k, m: A.m, withFriends: true } });
   }, [copy, go, toast]);
 
-  const r = route, p = { go, toast }, tab = TABS.some(([t]) => t === r.to);
-  const screen = r.to === "today" ? <Today {...p} /> : r.to === "toli" ? <Toli {...p} /> : r.to === "play" ? <PlayTab go={go} /> : r.to === "me" ? <Me {...p} /> : r.to === "notToday" ? <NotToday {...p} /> : r.to === "plans" ? <Plans {...p} /> : r.to === "week" ? <WeekPage {...p} /> : r.to === "eat" ? <Eat {...p} /> : r.to === "moves" ? <Moves go={go} /> : r.to === "step" ? <Step step={r.step} planB={r.planB} go={go} /> : r.to === "game" ? <Game game={r.game} go={go} /> : r.to === "win" ? <Win w={r} {...p} /> : null;
-  return <div className="phone"><div className="scroll" ref={box} key={r.to}>{ready ? screen : <Onboard guest={guest} onDone={() => { setReady(true); go({ to: "today" }); }} />}</div>
-    {ready && tab && <nav className="dock" aria-label="Main">{TABS.map(([t, n]) => <button key={t} aria-current={r.to === t ? "page" : undefined} onClick={() => go({ to: t })}><Icon n={t} /><span>{n}</span></button>)}</nav>}
-    {ready && <Help go={go} />}<div className={"toast" + (msg ? " on" : "")} role="status">{msg}</div></div>;
+  const on = ready && !!name, r = route, p = { go, toast }, tab = TABS.some(([t]) => t === r.to);
+  const screen = !on ? null : r.to === "today" ? <Today {...p} /> : r.to === "toli" ? <Toli {...p} /> : r.to === "play" ? <PlayTab go={go} /> : r.to === "me" ? <Me {...p} /> : r.to === "notToday" ? <NotToday {...p} /> : r.to === "plans" ? <Plans {...p} /> : r.to === "week" ? <WeekPage {...p} /> : r.to === "eat" ? <Eat {...p} /> : r.to === "moves" ? <Moves go={go} /> : r.to === "step" ? <Step step={r.step} planB={r.planB} go={go} /> : r.to === "game" ? <Game game={r.game} go={go} /> : r.to === "win" ? <Win w={r} {...p} /> : null;
+  return <div className="phone"><div className="scroll" ref={box} key={r.to}>{on ? screen : <Onboard guest={guest} onDone={() => { setReady(true); go({ to: "today" }); }} />}</div>
+    {on && tab && <nav className="dock" aria-label="Main">{TABS.map(([t, n]) => <button key={t} aria-current={r.to === t ? "page" : undefined} onClick={() => go({ to: t })}><Icon n={t} /><span>{n}</span></button>)}</nav>}
+    {on && <Help go={go} />}<div className={"toast" + (msg ? " on" : "")} role="status">{msg}</div></div>;
 }

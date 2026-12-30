@@ -6,7 +6,7 @@ Friends keep saying "from tomorrow, for sure", and the plan dies in the group ch
 
 "Dhappa!" is what you shout when you tag someone in hide and seek.
 
-**Live app:** https://dhappa.pages.dev (no login, opens in any browser)
+**Live app:** https://dhappa.pages.dev (no login, opens in any browser, and "Install app" on the first screen puts it on your home screen)
 
 **Report with screenshots:** [docs/Dhappa_Report.pdf](docs/Dhappa_Report.pdf)
 
@@ -43,7 +43,7 @@ Run `npx wrangler login` once, then `npm run deploy`. You need a free [Cloudflar
 | `shared` | `meet.ts` finds the common hour, `toli.ts` holds the group rules, `bahana.ts` holds the weekly vote. Used by both the app and the server |
 | `worker` | The server: one live room per toli |
 | `pages` | The short web address, which connects the app to the server |
-| `src/core` | App logic: plans, predictor, reading Hinglish, saved data, connection |
+| `src/core` | App logic: plans, predictor, reading Hinglish, saved data, connection, the phone's Back button, install |
 | `src/ui` | Screens |
 | `src/art` | Drawings made in code |
 | `tests` | Checks for the logic |
